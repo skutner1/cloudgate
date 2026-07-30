@@ -1,0 +1,77 @@
+[tool.poetry]
+name = "cloudgate"
+version = "1.0.0"
+description = "A CLI tool for AWS credential management and lifecycle operations."
+authors = ["Stephen Kutner"]
+readme = "README.md"
+license = "Proprietary - Stephen Kutner"
+keywords = ["aws", "cli", "bastion", "credentials", "minio"]
+packages = [{ include = "cloudgate" }]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+python-gitlab = "3.15.0"
+gitpython = "^3.1.41"
+boto3 = "*"
+botocore = "*"
+rich = "*"
+requests = "*"
+packaging = "*"
+charset-normalizer = ">=2.0.0,<3.0.0"
+s3transfer = "*"
+urllib3 = "*"
+six = "*"
+"ruamel.yaml" = { version = "^0.18.0", extras = ["pure"] }
+PyYAML = "^6.0.2"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "*"
+black = "*"
+isort = "*"
+pylint = "*"
+poethepoet = "*"
+rich = "*"
+shiv = "*"
+build = "*"
+setuptools = "*"
+wheel = "*"
+
+[tool.poetry.scripts]
+cloudgate = "cloudgate.main:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poe.tasks.black]
+cmd = "black cloudgate --check --diff --color"
+
+[tool.poe.tasks.isort]
+cmd = "isort cloudgate --check-only"
+
+[tool.poe.tasks.pylint]
+cmd = "pylint cloudgate"
+
+[tool.poe.tasks.lint]
+sequence = ["black", "isort", "pylint"]
+
+[tool.poe.tasks.test]
+cmd = "pytest tests"
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+
+[tool.isort]
+profile = "black"
+known_first_party = ["cloudgate"]
+
+[tool.pylint."MESSAGES CONTROL"]
+disable = [
+    "missing-docstring",
+    "invalid-name",
+    "too-few-public-methods",
+]
+
+[tool.pylint.BASIC]
+good-names = ["i", "j", "k", "ex", "Run", "_"]

@@ -1,0 +1,102 @@
+stages:
+  - dependencies
+  - scans
+  - release
+
+workflow:
+  rules:
+    - when: always
+
+variables:
+  VENV: "$CI_PROJECT_DIR/.venv"
+  POETRY_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pypoetry"
+  POETRY_DATA_DIR: "$CI_PROJECT_DIR/.cache/pypoetry/data"
+  PYTHONPATH: "$CI_PROJECT_DIR"
+
+default:
+  image: python:3.11-slim
+  artifacts:
+    paths:
+      - dist/
+      - "$VENV"
+      - "$POETRY_CACHE_DIR"
+      - "$POETRY_DATA_DIR"
+    expire_in: 1 week
+
+install:
+  stage: dependencies
+  script:
+    - python3 -m venv $VENV
+    - $VENV/bin/pip install poetry --progress-bar off --ignore-installed
+    - $VENV/bin/poetry --version
+    - $VENV/bin/poetry install --compile --quiet
+  artifacts:
+    paths:
+      - "$VENV"
+      - "$POETRY_CACHE_DIR"
+      - "$POETRY_DATA_DIR"
+
+test:
+  stage: scans
+  dependencies:
+    - install
+  script:
+    - $VENV/bin/poetry run poe test
+
+lint:
+  stage: scans
+  dependencies:
+    - install
+  script:
+    - $VENV/bin/black --check --diff --color ./cloudgate
+    - $VENV/bin/isort --check-only ./cloudgate
+    - $VENV/bin/pylint ./cloudgate
+
+.bump-version:
+  stage: release
+  variables:
+    GIT_STRATEGY: fetch
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+    - when: never
+  dependencies:
+    - install
+  before_script:
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - git config user.email "cloudgate-bot@noreply.gitlab.com"
+    - git config user.name "cloudgate-bot"
+    - export PATH="$VENV/bin:$PATH"
+
+  script:
+    - |
+      echo "🔢 Bumping version..."
+      VERSION_CHANGE_MESSAGE=$(poetry version "$RELEASE_LEVEL")
+      export APP_VERSION=$(poetry version --short)
+      echo "📦 New version: $APP_VERSION"
+      git add pyproject.toml
+      git commit -m "Release: ${APP_VERSION}"
+      git tag "$APP_VERSION"
+      echo "🛠️ Building package..."
+      poetry run python CI/build.pyz.py
+      echo "📁 Copying installer..."
+      cp install_cloudgate.py dist/install_cloudgate.py
+      echo "🚀 Pushing release..."
+      git push origin HEAD:"$CI_DEFAULT_BRANCH" --tags
+      echo "📢 Creating release..."
+      poetry run python CI/create_release.py
+
+major-release:
+  extends: .bump-version
+  variables:
+    RELEASE_LEVEL: major
+
+minor-release:
+  extends: .bump-version
+  variables:
+    RELEASE_LEVEL: minor
+
+patch-release:
+  extends: .bump-version
+  variables:
+    RELEASE_LEVEL: patch
