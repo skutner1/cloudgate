@@ -1,8 +1,6 @@
 # ☁️⚙️🔐 CloudGate
 
-A lightweight CLI utility for managing AWS credentials (Console, EKS, KMS, and temporary S3 access), database uploads, and S3 lifecycle policies for IL2/IL4/IL5 environments.
-
----
+A lightweight CLI utility for managing cloud credentials (Console, Kubernetes, KMS, and temporary object storage access), database uploads, and object storage lifecycle policies.
 
 ## 📦 Installation
 
@@ -10,150 +8,266 @@ A lightweight CLI utility for managing AWS credentials (Console, EKS, KMS, and t
 python3 install_cloudgate.py
 ```
 
-| Installs cloudgate to ~/.local/bin and sets up environment loading in your shell.
-| The .pyz bundle is stored at:
-| ~/.cloudgate/cloudgate.pyz
+Installs CloudGate to:
+
+```bash
+~/.local/bin
+```
+
+The `.pyz` bundle is stored at:
+
+```bash
+~/.cloudgate/cloudgate.pyz
+```
 
 ## 🚀 Usage
-### 🔐 Load AWS credentials via Bastion
-Launch an interactive session to retrieve and assume credentials for your environment:
-`cloudgate creds`
 
-You will be prompted to choose an access type with a numbered menu:
+### 🔐 Load Cloud Credentials via Bastion
 
-[1] AWS Console Access
+Launch an interactive session to retrieve and assume credentials:
 
-[2] EKS Access
-
-[3] KMS Access
-
-### ✅ Credentials are automatically saved and activated.
-If expired or missing, other commands will display:
-`❌ AWS credentials missing or expired. Please run 'cloudgate creds' first.`
-
-After running cloudgate creds, a file named `current_creds.env` is created in `~/.cloudgate/`. The first time you run the script, a one-time setup configures your shell to automatically `source` this file every time a new terminal session is launched.
-> **To activate the new credentials in your current terminal session, the script will provide a `source` command for you to run.**
-
-### 📤 Upload a SQL dump to S3 (e.g., pg_dump file)
-`cloudgate upload`
-	-	Uploads a PostgreSQL/MySQL dump file to the appropriate S3 bucket.
-	-	Requires valid credentials (cloudgate creds).
-
-### ♻️ Set a lifecycle policy for a bucket
-`cloudgate lifecycle`
-	- The script will guide you through an interactive, numbered menu to select a bucket type (minio or pb-mdo).
-	- It applies a Glacier lifecycle policy to the selected S3 bucket.
-	- You can go back from a bucket list by entering 0.
-	- If no buckets are found for a selected type, you can cancel the operation with 0 during minio or pb-mdo selection.
-	- Prompts for a Jira ticket and automatically:
-		-	Creates a Git branch
-		-	Removes IRSA S3 Terraform resources
-		-	Opens a Merge Request (MR) for review
-
-### 🔑 Generate Temporary S3 Credentials
-`cloudgate temp_s3`
-	-	Loads temporary credentials for limited S3 access.
-
-### ⬆️ Upgrade cloudgate to the latest version
-`cloudgate upgrade`
-	-	Downloads and replaces the installed version.
-	-	Shows a ⚠️ warning when a newer version is available.
-
-### ⚙️ Configuration File
-cloudgate uses a configuration file at your home directory:
-`~/.cloudgate/config.yaml`
-#### Example:
 ```bash
-version: 1.0.0
-repos:
-  pipeline-infrastructure:
-    il2: /PlatformOne/PartyBus/il2/pipeline-infrastructure
-    il4: /PlatformOne/PartyBus/il4/pipeline-infrastructure
-    il5: /PlatformOne/PartyBus/il5/pipeline-infrastructure
+cloudgate creds
 ```
-### 🔐 GitLab Credentials for Merge Requests
-For Merge Request (MR) creation with the command `cloudgate lifecycle`,  
-you can reuse the same **GitLab access tokens used for Gearbox**.
 
-Add these tokens to your cloudgate credentials file:
-`~/.cloudgate/credentials`
-#### Example:
+Select an access type:
+
+```text
+[1] Console Access
+[2] Kubernetes Access
+[3] KMS Access
 ```
-gitlab:
-  il2: <gearbox-il2-token>
-  il4: <gearbox-il4-token>
-  il5: <gearbox-il5-token>
+
+Credentials are automatically saved and activated.
+
+If credentials are missing or expired:
+
+```text
+❌ Credentials missing or expired. Please run 'cloudgate creds' first.
 ```
-##### 📌 Note:
-- Tokens expire weekly and must be refreshed.
-- Latest tokens are posted here: [PB MDO Alerts Channel](https://chat.il5.dso.mil/platform-one/channels/pb-mdo-alerts)
 
-### 🛠 Requirements
-	-	Python 3.8+
-	-   boto3, requests, rich, and other required libraries are bundled
-	-	A valid SSH key per environment (~/.ssh/il2_staging_rsa.pem, etc.)
-	-	Required environment variables (used to infer AWS credentials):
-	-	C1D_BASTION_IL2_IL4_STAGING, C1D_BASTION_IL2_IL4_PROD, C1D_BASTION_IL5_STAGING_PROD.
+After running `cloudgate creds`, the following file is created:
 
-### 🧑‍💻 Developer Info
-The source code is organized into modules for credential management, offboarding, and upgrades.  
-Developers can browse the `cloudgate/` folder for CLI command implementations.
+```bash
+~/.cloudgate/current_creds.env
+```
 
-## ⬆️ Upgrade Process
-Use:
+The first execution configures your shell to automatically source this file when a new terminal session starts.
+
+To activate credentials in the current terminal session, run the `source` command provided by CloudGate.
+
+## 📤 Upload Database Dump
+
+```bash
+cloudgate upload
+```
+
+Uploads PostgreSQL/MySQL dump files to the configured object storage bucket.
+
+Requires valid credentials:
+
+```bash
+cloudgate creds
+```
+
+## ♻️ Configure Object Storage Lifecycle Policy
+
+```bash
+cloudgate lifecycle
+```
+
+Features:
+
+* Interactive bucket selection menu.
+* Applies lifecycle retention policies.
+* Enter `0` to return to previous menus or cancel.
+* Prompts for a tracking ticket.
+* Automatically:
+
+  * Creates a Git branch.
+  * Removes obsolete storage identity resources.
+  * Opens a Merge Request for review.
+
+## 🔑 Generate Temporary Object Storage Credentials
+
+```bash
+cloudgate temp_s3
+```
+
+Loads temporary credentials for limited object storage access.
+
+## ⬆️ Upgrade CloudGate
+
 ```bash
 cloudgate upgrade
 ```
-This will:
-	•	Download the latest .pyz release from the internal GitLab registry
-	•	Use a self-contained script (updater.py) to safely replace your current version
-	•	Verify the tool launches successfully afterward
 
-🪛 If upgrade fails, run:
+Features:
+
+* Downloads the latest release.
+* Replaces the installed version.
+* Displays a warning when updates are available.
+
+## ⚙️ Configuration File
+
+CloudGate configuration:
+
+```bash
+~/.cloudgate/config.yaml
+```
+
+Example:
+
+```yaml
+version: 1.0.0
+
+repos:
+  infrastructure:
+    environment1: /path/to/environment1/infrastructure
+    environment2: /path/to/environment2/infrastructure
+    environment3: /path/to/environment3/infrastructure
+```
+
+## 🔐 Git Credentials for Merge Requests
+
+Merge Request creation requires Git access tokens.
+
+Add tokens to:
+
+```bash
+~/.cloudgate/credentials
+```
+
+Example:
+
+```yaml
+git:
+  environment1: <access-token>
+  environment2: <access-token>
+  environment3: <access-token>
+```
+
+Notes:
+
+* Tokens expire periodically and must be refreshed.
+* Follow your organization's approved token management process.
+
+## 🛠 Requirements
+
+* Python 3.8+
+* Bundled dependencies:
+
+  * `boto3`
+  * `requests`
+  * `rich`
+  * Additional required libraries
+
+SSH keys:
+
+```bash
+~/.ssh/environment_key.pem
+```
+
+Required environment variables:
+
+```bash
+BASTION_ENVIRONMENT_1
+BASTION_ENVIRONMENT_2
+BASTION_ENVIRONMENT_3
+```
+
+## 🧑‍💻 Developer Information
+
+Source code modules include:
+
+* Credential management.
+* Lifecycle automation.
+* Repository operations.
+* Upgrade functionality.
+
+CLI implementations are located in:
+
+```bash
+cloudgate/
+```
+
+## ⬆️ Upgrade Process
+
+Run:
+
+```bash
+cloudgate upgrade
+```
+
+The upgrade process:
+
+* Downloads the latest `.pyz` release.
+* Runs the self-contained updater.
+* Replaces the current installation.
+* Validates the installation.
+
+If upgrade fails:
+
 ```bash
 python3 install_cloudgate.py
 ```
 
 ## 🙋‍♂️ Help
-To view all available commands and options `--help` is optional:
+
+Show available commands:
+
 ```bash
 cloudgate
 ```
-You can also get detailed help for any subcommand by running:
+
+Command-specific help:
 
 ```bash
 cloudgate creds --help
 ```
-This will display usage details and options for that specific command, helping you understand how to use it effectively.
 
 ## 🔄 Uninstallation
-To uninstall `cloudgate`, use the included uninstall script:
+
+Run:
+
 ```bash
 python3 uninstall_cloudgate.py
 ```
-This will:
-	-	Remove the cloudgate binary from ~/.local/bin
-	-	Clean up config and cache directories (~/.config/cloudgate, ~/.cache/cloudgate)
-	-	Remove old .shiv cache entries related to cloudgate
-	-	Clean references from .bashrc, .zshrc, and .profile
 
-For a **full purge** (also removes AWS credential/cache files like ~/.aws/credentials, ~/.aws/sso/cache, etc.):
+Removes:
+
+* CloudGate binary.
+* Configuration files.
+* Cache directories.
+* Package cache entries.
+* Shell initialization references.
+
+Full cleanup:
+
 ```bash
 python3 uninstall_cloudgate.py --full
 ```
 
-## ✍️ Make a signed commit
->⚠️ **Note:** The commit message must begin with `release:` followed by the semantic version (e.g., 2.0.0). This should reflect whether it’s a **major**, **minor**, or **patch** update.
+## ✍️ Signed Release Commit
+
+Release commits must begin with `release:` followed by the semantic version.
+
+Example:
+
 ```bash
-git commit -S -m "release: 3.3.1"
+git commit -S -m "release: 1.0.0"
 ```
-###	**Push directly to master** (required for CI release trigger and verification):
+
+## 🚀 Release Push
+
+Push to the release branch:
+
 ```bash
 git push origin master
 ```
 
 ## 📝 License
 
-This tool is developed and maintained for use by Platform One Mission Delivery Operations (PB MDO).
+CloudGate is developed and maintained for internal organizational use.
 
-It is intended for internal use within approved environments and is not licensed for public distribution
+It is intended for approved environments and is not licensed for public distribution.
